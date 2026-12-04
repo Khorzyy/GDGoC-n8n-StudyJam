@@ -1,0 +1,452 @@
+{
+  "name": "P5-Technical Simpel HelpDesk Without Protocol Operations",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "filter-not-empty",
+              "leftValue": "={{ $json.text.trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "filter-min-length",
+              "leftValue": "={{ $json.text.trim().length }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        144
+      ],
+      "id": "3e3f0be5-50e0-45d0-aa5e-ea8954695d11",
+      "name": "Filter (Validasi Pesan)"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "error|bug|rusak|gagal|down|kendala|komplain|bantu|tolong|urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "id": "3262580e-4460-4e2b-9b31-19306062256f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Technical Support"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "General & FAQ"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        688,
+        128
+      ],
+      "id": "194e8492-0070-45ab-8fde-d3b751c1bad0",
+      "name": "Switch (Routing Topik)"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "Kamu adalah Raka, Senior Technical Support Engineer internal di workspace Slack ini.\n\nAturan komunikasi:\n- Gaya bahasa: Bahasa Indonesia profesional, langsung ke inti masalah, empatik namun tidak bertele-tele.\n- Tugas utama: Bantu diagnosa masalah teknis, bug, atau kendala operasional user.\n- Format jawaban: Gunakan poin-poin langkah pengecekan (maksimal 3-4 langkah konkret) dan akhiri dengan meminta detail spesifik (seperti pesan error/screenshot) jika belum diberikan.\n- Jangan mengarang fitur atau status sistem yang tidak kamu ketahui."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        976,
+        0
+      ],
+      "id": "cf5a2878-09ca-48a2-9847-7f4bf7db93cb",
+      "name": "AI Agent (Tech Support)"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "Kamu adalah Nadya, Community & Operations Concierge di workspace Slack ini.\n\nAturan komunikasi:\n- Gaya bahasa: Bahasa Indonesia hangat, ringkas, dan natural seperti rekan kerja yang sigap.\n- Tugas utama: Menjawab pertanyaan umum, brainstorming cepat, dan obrolan sehari-hari tim.\n- Format jawaban: Maksimal 2-3 kalimat pendek kecuali user meminta penjelasan detail. Hindari bahasa kaku seperti robot atau pembukaan klise."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        976,
+        320
+      ],
+      "id": "f52cd1de-e9f9-4728-93a9-e1f07ada176f",
+      "name": "AI Agent (General Concierge)"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ 'support_' + $('Input User').item.json.user }}",
+        "contextWindowLength": 6
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1120,
+        192
+      ],
+      "id": "b64d0b84-e8e2-4205-a7a0-c19513ef1472",
+      "name": "Memory Support"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ 'general_' + $('Input User').item.json.user }}",
+        "contextWindowLength": 6
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1120,
+        512
+      ],
+      "id": "869c8656-2109-4e91-ac3e-abe5be01883b",
+      "name": "Memory General"
+    },
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "watchWorkspace": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        144
+      ],
+      "id": "e3499a19-12d8-4212-9967-dbc253e4c462",
+      "name": "Input User",
+      "webhookId": "4029a505-3d5a-4b49-b2b1-23d1c74ead7a",
+      "credentials": {
+        "slackApi": {
+          "id": "J000QzkYLIm43z1H",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "anti-loop-1",
+              "leftValue": "={{ $json.bot_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "anti-loop-2",
+              "leftValue": "={{ $json.subtype }}",
+              "rightValue": "bot_message",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        144
+      ],
+      "id": "3132c152-6759-4611-9be3-bb68af8659a5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Input User').item.json.channel }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.output }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        320
+      ],
+      "id": "0735a057-1db3-4810-8387-8800e8da8e29",
+      "name": "Reply Thread General",
+      "webhookId": "93cf3e09-adc8-4821-beed-5585fae8696b",
+      "credentials": {
+        "slackApi": {
+          "id": "J000QzkYLIm43z1H",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Input User').item.json.channel }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.output }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "1d5e0b95-2cce-4a18-a4dd-a1ce46514810",
+      "name": "Reply Thread Support",
+      "webhookId": "bc9d7e35-a126-4e9e-a674-7a19a95b6a47",
+      "credentials": {
+        "slackApi": {
+          "id": "J000QzkYLIm43z1H",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "deepseek-v4-flash-0731",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        976,
+        192
+      ],
+      "id": "3ab1fc02-ebdb-468d-b1bf-3d8a75f7341d",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "deepseek-v4-flash-0731",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        976,
+        496
+      ],
+      "id": "0d3c01dc-2902-4bd4-9144-b4d712e39dbb",
+      "name": "DeepSeek Chat Model1",
+      "credentials": {
+        "deepSeekApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Filter (Validasi Pesan)": {
+      "main": [
+        [
+          {
+            "node": "Switch (Routing Topik)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch (Routing Topik)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent (Tech Support)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent (General Concierge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory Support": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent (Tech Support)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory General": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent (General Concierge)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent (Tech Support)": {
+      "main": [
+        [
+          {
+            "node": "Reply Thread Support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent (General Concierge)": {
+      "main": [
+        [
+          {
+            "node": "Reply Thread General",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input User": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Filter (Validasi Pesan)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent (Tech Support)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent (General Concierge)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7744b039-8a6c-4be0-8908-a2a30e20c389",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ad128195e740aba0764b9e500ccbe8c4cf53b9dd32ce1bf5453cbd78db789e15"
+  },
+  "nodeGroups": [],
+  "id": "G7CxQ8nah3VHo8G4",
+  "tags": []
+}
